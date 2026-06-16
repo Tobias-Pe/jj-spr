@@ -107,17 +107,17 @@ impl super::GitHubAdapter for &mut GitHub {
 
         let resp: graphql_client::Response<old_comments::ResponseData> = self
             .crab
-            .graphql(&OldComments::build_query(variables))
+            .graphql(&OldComments::build_query(variables.clone()))
             .await?;
-        if let Some(errs) = resp.errors
+        if let Some(ref errs) = resp.errors
             && !errs.is_empty()
         {
             return Err(crate::error::Error::new(format!("{:?}", errs)));
         }
 
-        let pr = resp
-            .data
-            .ok_or_else(|| crate::error::Error::new("No data on PR request"))?
+        let data = resp.data.clone();
+        let pr = data
+            .ok_or_else(|| crate::error::Error::new(format!("No data on PR request. Variables: {:?}, Response: {:?}", variables, resp)))?
             .repository
             .ok_or_else(|| crate::error::Error::new("No repository in PR request"))?
             .pull_request
@@ -138,16 +138,16 @@ impl super::GitHubAdapter for &mut GitHub {
         };
 
         let resp: graphql_client::Response<by_head::ResponseData> =
-            self.crab.graphql(&ByHead::build_query(variables)).await?;
-        if let Some(errs) = resp.errors
+            self.crab.graphql(&ByHead::build_query(variables.clone())).await?;
+        if let Some(ref errs) = resp.errors
             && !errs.is_empty()
         {
             return Err(crate::error::Error::new(format!("{:?}", errs)));
         }
 
-        let prs: Vec<_> = resp
-            .data
-            .ok_or_else(|| crate::error::Error::new("No data on by_head request"))?
+        let data = resp.data.clone();
+        let prs: Vec<_> = data
+            .ok_or_else(|| crate::error::Error::new(format!("No data on by_head request. Variables: {:?}, Response: {:?}", variables, resp)))?
             .repository
             .ok_or_else(|| crate::error::Error::new("No repository in by_head request"))?
             .pull_requests
